@@ -52,6 +52,15 @@ In modern hyperscale cloud environments, infrastructure downtime costs between *
 
 ## 🏗️ System Architecture
 
+<div align="center">
+  <img src="docs/media/architecture.png" alt="Aegis Enterprise AI system architecture" width="100%" />
+</div>
+
+An incident enters through the FastAPI gateway, is scored by the hybrid anomaly engine, and then moves through the LangGraph workflow: security check, triage, research through the FastMCP tools, root-cause analysis and action planning. P1/P2 incidents pause at the human-in-the-loop gate, and their state is checkpointed in Postgres so any worker can resume them after approval.
+
+<details>
+<summary><b>Detailed component diagram (all phases)</b></summary>
+
 ```mermaid
 flowchart TD
     subgraph Client & Observability Layer
@@ -118,6 +127,8 @@ flowchart TD
     FastAPI --> RAGAS
     RCA --> Chaos
 ```
+
+</details>
 
 ---
 
