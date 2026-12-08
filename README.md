@@ -52,55 +52,64 @@ In modern hyperscale cloud environments, infrastructure downtime costs between *
 
 ## 🏗️ System Architecture
 
+<div align="center">
+  <img src="docs/media/architecture.png" alt="Aegis Enterprise AI system architecture" width="100%" />
+</div>
+
+An incident enters through the FastAPI gateway, is scored by the hybrid anomaly engine, and then moves through the LangGraph workflow: security check, triage, research through the FastMCP tools, root-cause analysis and action planning. P1/P2 incidents pause at the human-in-the-loop gate, and their state is checkpointed in Postgres so any worker can resume them after approval.
+
+<details>
+<summary><b>Detailed component diagram (all phases)</b></summary>
+
 ```mermaid
 flowchart TD
-    subgraph Client & Observability Layer
-        Browser["Enterprise Web Control Center\n(localhost:8000)"]
-        Prom["Prometheus Engine\n(:9091)"]
-        MLflow["Run Tracker\n(in-memory, MLflow-style API)"]
+    subgraph client["Client & Observability Layer"]
+        Browser["Enterprise Web Control Center<br/>(localhost:8000)"]
+        Prom["Prometheus Engine<br/>(:9091)"]
+        MLflow["Run Tracker<br/>(in-memory, MLflow-style API)"]
     end
 
-    subgraph Data Platform & Event Streaming (Phase 4)
-        K_Prod["Kafka-style Producer\n(in-process, MD5 partitioning)"]
-        DLQ["Dead Letter Queue (DLQ)\n(Bounds & Schema Failures)"]
-        K_Cons["Kafka-style Consumer\n(offset commits, in-process)"]
-        Spark["Batch Aggregator (pandas)\n(P50/P95/P99, SLA, Parquet)"]
-        dbt["dbt SQL Models on SQLite\n(stg_incidents -> fct_service_reliability)"]
-        Airflow["Airflow-style ETL Tasks\n(5 stages, SLA hard gate)"]
+    subgraph data["Data Platform & Event Streaming (Phase 4)"]
+        K_Prod["Kafka-style Producer<br/>(in-process, MD5 partitioning)"]
+        DLQ["Dead Letter Queue (DLQ)<br/>(Bounds & Schema Failures)"]
+        K_Cons["Kafka-style Consumer<br/>(offset commits, in-process)"]
+        Spark["Batch Aggregator (pandas)<br/>(P50/P95/P99, SLA, Parquet)"]
+        dbt["dbt SQL Models on SQLite<br/>(stg_incidents -> fct_service_reliability)"]
+        Airflow["Airflow-style ETL Tasks<br/>(5 stages, SLA hard gate)"]
     end
 
-    subgraph Core AI & Retrieval Engine (Phase 2)
-        Scratch["TinyTransformerBlock\n(Self-Attention from Scratch in PyTorch)"]
-        Chunker["Token-Aware Chunker\n(tiktoken, 50-token window, 10-overlap)"]
-        Hybrid["AegisHybridRetriever\n(BM25Plus + Dense Token Similarity via RRF)"]
-        GraphRAG["TopologicalGraphRAG\n(NetworkX Directed Acyclic Service Graph)"]
-        vLLM["LLM Serving Interface\n(stub, no model loaded)"]
+    subgraph core["Core AI & Retrieval Engine (Phase 2)"]
+        Scratch["TinyTransformerBlock<br/>(Self-Attention from Scratch in PyTorch)"]
+        Chunker["Token-Aware Chunker<br/>(tiktoken, 50-token window, 10-overlap)"]
+        Hybrid["AegisHybridRetriever<br/>(BM25Plus + Dense Token Similarity via RRF)"]
+        GraphRAG["TopologicalGraphRAG<br/>(NetworkX Directed Acyclic Service Graph)"]
+        vLLM["LLM Serving Interface<br/>(stub, no model loaded)"]
     end
 
-    subgraph Multi-Agent Orchestration & Security (Phase 3)
+    subgraph agents["Multi-Agent Orchestration & Security (Phase 3)"]
         Sec["Regex PII Redactor + Injection Defense"]
-        Triage["Triage Agent Node\n(P1/P2/P3 Severity & Approval Flagging)"]
-        FastMCP["FastMCP Tool Server\n(search_kb, topology, rollback)"]
-        RCA["RCA Diagnostic Node\n(Correlates Metrics + Logs + Git Commits)"]
-        HITL["Human-in-the-Loop Interrupt\n(langgraph.types.interrupt)"]
-        Exec["Remediation Execution Node\n(Role-Based Tool Allowlist Guarded)"]
+        Triage["Triage Agent Node<br/>(P1/P2/P3 Severity & Approval Flagging)"]
+        FastMCP["FastMCP Tool Server<br/>(search_kb, topology, rollback)"]
+        RCA["RCA Diagnostic Node<br/>(Correlates Metrics + Logs + Git Commits)"]
+        HITL["Human-in-the-Loop Interrupt<br/>(langgraph.types.interrupt)"]
+        Exec["Remediation Execution Node<br/>(Role-Based Tool Allowlist Guarded)"]
     end
 
-    subgraph Serving & AIOps Engine (Phase 5)
-        FastAPI["FastAPI Production Backend\n(Async Endpoints & Prometheus Scrape)"]
-        Anomaly["Hybrid Anomaly Engine\n(Z-Score Spikes + Multivariate Isolation Forest)"]
+    subgraph serving["Serving & AIOps Engine (Phase 5)"]
+        FastAPI["FastAPI Production Backend<br/>(Async Endpoints & Prometheus Scrape)"]
+        Anomaly["Hybrid Anomaly Engine<br/>(Z-Score Spikes + Multivariate Isolation Forest)"]
     end
 
-    subgraph Cloud Infrastructure & GitOps (Phase 6)
-        TF["Terraform AWS EC2 VM\n+ Budget Alarm"]
-        Helm["Helm Charts\n(Deployment, Service, Ingress TLS, HPA)"]
-        Argo["ArgoCD GitOps\n(Automated Sync & Self-Healing Application)"]
+    subgraph infra["Cloud Infrastructure & GitOps (Phase 6)"]
+        TF["Terraform AWS EC2 VM<br/>+ Budget Alarm"]
+        Helm["Helm Charts<br/>(Deployment, Service, Ingress TLS, HPA)"]
+        Argo["ArgoCD GitOps<br/>(Automated Sync & Self-Healing Application)"]
     end
 
-    subgraph Continuous Evaluation & Chaos Gates (Phase 7)
-        RAGAS["Enterprise RAGAS Evaluator\n(Faithfulness >= 0.85, Recall >= 0.80)"]
-        AgentEval["Multi-Agent Benchmark\n(Accuracy >= 90%, HITL = 100%)"]
-        Chaos["20-Fault Chaos Engineering Suite\n(Detection & Triage >= 95%)"]
+    subgraph eval["Continuous Evaluation & Chaos Gates (Phase 7)"]
+        RAGAS["Enterprise RAGAS Evaluator<br/>(Faithfulness >= 0.85, Recall >= 0.80)"]
+        AgentEval["Multi-Agent Benchmark<br/>(Accuracy >= 90%, HITL = 100%)"]
+        Chaos["20-Fault Chaos Engineering Suite<br/>(Detection & Triage >= 95%)"]
     end
 
     Browser --> FastAPI
@@ -118,6 +127,8 @@ flowchart TD
     FastAPI --> RAGAS
     RCA --> Chaos
 ```
+
+</details>
 
 ---
 
