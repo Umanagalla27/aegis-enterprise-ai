@@ -55,10 +55,6 @@ In modern hyperscale cloud environments, infrastructure downtime costs between *
 <img width="1600" height="950" alt="architecture" src="https://github.com/user-attachments/assets/a80fd95d-959b-4573-88f8-a947d15e19ee" />
 
 
-```
-
----
-
 ## 📸 Live Platform Gallery & Video Tour
 
 <div align="center">
