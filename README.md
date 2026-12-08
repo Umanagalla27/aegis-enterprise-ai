@@ -52,71 +52,9 @@ In modern hyperscale cloud environments, infrastructure downtime costs between *
 
 ## 🏗️ System Architecture
 
-```mermaid
-flowchart TD
-    subgraph Client & Observability Layer
-        Browser["Enterprise Web Control Center\n(localhost:8000)"]
-        Prom["Prometheus Engine\n(:9091)"]
-        MLflow["Run Tracker\n(in-memory, MLflow-style API)"]
-    end
+<img width="1600" height="950" alt="architecture" src="https://github.com/user-attachments/assets/a80fd95d-959b-4573-88f8-a947d15e19ee" />
 
-    subgraph Data Platform & Event Streaming (Phase 4)
-        K_Prod["Kafka-style Producer\n(in-process, MD5 partitioning)"]
-        DLQ["Dead Letter Queue (DLQ)\n(Bounds & Schema Failures)"]
-        K_Cons["Kafka-style Consumer\n(offset commits, in-process)"]
-        Spark["Batch Aggregator (pandas)\n(P50/P95/P99, SLA, Parquet)"]
-        dbt["dbt SQL Models on SQLite\n(stg_incidents -> fct_service_reliability)"]
-        Airflow["Airflow-style ETL Tasks\n(5 stages, SLA hard gate)"]
-    end
 
-    subgraph Core AI & Retrieval Engine (Phase 2)
-        Scratch["TinyTransformerBlock\n(Self-Attention from Scratch in PyTorch)"]
-        Chunker["Token-Aware Chunker\n(tiktoken, 50-token window, 10-overlap)"]
-        Hybrid["AegisHybridRetriever\n(BM25Plus + Dense Token Similarity via RRF)"]
-        GraphRAG["TopologicalGraphRAG\n(NetworkX Directed Acyclic Service Graph)"]
-        vLLM["LLM Serving Interface\n(stub, no model loaded)"]
-    end
-
-    subgraph Multi-Agent Orchestration & Security (Phase 3)
-        Sec["Regex PII Redactor + Injection Defense"]
-        Triage["Triage Agent Node\n(P1/P2/P3 Severity & Approval Flagging)"]
-        FastMCP["FastMCP Tool Server\n(search_kb, topology, rollback)"]
-        RCA["RCA Diagnostic Node\n(Correlates Metrics + Logs + Git Commits)"]
-        HITL["Human-in-the-Loop Interrupt\n(langgraph.types.interrupt)"]
-        Exec["Remediation Execution Node\n(Role-Based Tool Allowlist Guarded)"]
-    end
-
-    subgraph Serving & AIOps Engine (Phase 5)
-        FastAPI["FastAPI Production Backend\n(Async Endpoints & Prometheus Scrape)"]
-        Anomaly["Hybrid Anomaly Engine\n(Z-Score Spikes + Multivariate Isolation Forest)"]
-    end
-
-    subgraph Cloud Infrastructure & GitOps (Phase 6)
-        TF["Terraform AWS EC2 VM\n+ Budget Alarm"]
-        Helm["Helm Charts\n(Deployment, Service, Ingress TLS, HPA)"]
-        Argo["ArgoCD GitOps\n(Automated Sync & Self-Healing Application)"]
-    end
-
-    subgraph Continuous Evaluation & Chaos Gates (Phase 7)
-        RAGAS["Enterprise RAGAS Evaluator\n(Faithfulness >= 0.85, Recall >= 0.80)"]
-        AgentEval["Multi-Agent Benchmark\n(Accuracy >= 90%, HITL = 100%)"]
-        Chaos["20-Fault Chaos Engineering Suite\n(Detection & Triage >= 95%)"]
-    end
-
-    Browser --> FastAPI
-    FastAPI --> Anomaly
-    FastAPI --> Hybrid
-    FastAPI --> GraphRAG
-    FastAPI --> Sec
-    Sec --> Triage --> FastMCP --> RCA --> HITL --> Exec
-    K_Prod -->|Valid Events| K_Cons --> Spark --> Airflow --> dbt
-    K_Prod -->|Corrupt Events| DLQ
-    FastAPI --> Prom
-    FastAPI --> MLflow
-    Helm --> Argo
-    TF --> Helm
-    FastAPI --> RAGAS
-    RCA --> Chaos
 ```
 
 ---
